@@ -760,6 +760,7 @@ dependencies = [
     { name = "langchain" },
     { name = "langchain-community" },
     { name = "llama-cpp-python" },
+    { name = "rich" },
     { name = "sentence-transformers" },
 ]
 
@@ -769,6 +770,7 @@ requires-dist = [
     { name = "langchain", extras = ["llms"], specifier = ">=1.2.15" },
     { name = "langchain-community", specifier = ">=0.4.1" },
     { name = "llama-cpp-python", specifier = ">=0.3.20" },
+    { name = "rich", specifier = ">=13.9.4" },
     { name = "sentence-transformers", specifier = ">=5.4.0" },
 ]
 
