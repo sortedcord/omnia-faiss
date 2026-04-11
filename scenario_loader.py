@@ -3,7 +3,8 @@ import logging
 from dataclasses import dataclass
 from pathlib import Path
 
-from engine import Entity, MemoryEntry, Player
+from entities import Entity, Player
+from memory import MemoryEntry
 
 logger = logging.getLogger(__name__)
 

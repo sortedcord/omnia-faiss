@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from engine import start_game
+from game_loop import start_game
 from logging_setup import configure_logging
 from scenario_loader import load_scenario, save_scenario
 
