@@ -67,6 +67,10 @@ class WorldClock:
     def advance_time(self, minutes=0, hours=0, days=0):
         self.current_time += timedelta(minutes=minutes, hours=hours, days=days)
 
+    def advance_minutes(self, minutes: int):
+        """Convenience method to advance clock by minutes."""
+        self.advance_time(minutes=minutes)
+
     def get_time_str(self):
         # 1999-05-14 18:00
         return self.current_time.strftime("%Y-%m-%d %H:%M")
