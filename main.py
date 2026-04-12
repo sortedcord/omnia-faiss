@@ -16,5 +16,6 @@ if __name__ == "__main__":
         world_time=scenario.metadata.get("world_time"),
         location=scenario.metadata.get("location", "Unknown"),
         world_state=scenario.world_state,
+        spatial_graph=scenario.spatial_graph,
     )
     save_scenario(SCENARIO_PATH, scenario)
