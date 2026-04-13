@@ -3,7 +3,7 @@ import logging
 from datetime import datetime, timedelta
 from typing import Any
 
-from llm_runtime import llm, _normalize_llm_output, _format_prompt
+from omnia.llm_runtime import llm, _normalize_llm_output, _format_prompt
 from langchain_core.messages import HumanMessage, SystemMessage
 
 logger = logging.getLogger(__name__)

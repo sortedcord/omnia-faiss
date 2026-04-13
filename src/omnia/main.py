@@ -1,10 +1,11 @@
 from pathlib import Path
 
-from game_loop import start_game
-from logging_setup import configure_logging
-from scenario_loader import load_scenario, save_scenario
+from omnia.game_loop import start_game
+from omnia.logging_setup import configure_logging
+from omnia.scenario_loader import load_scenario, save_scenario
 
-SCENARIO_PATH = Path(__file__).with_name("demo.json")
+# Find demo.json in project root (go up from src/omnia to root)
+SCENARIO_PATH = Path(__file__).parent.parent.parent / "demo.json"
 
 
 if __name__ == "__main__":

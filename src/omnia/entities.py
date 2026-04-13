@@ -2,9 +2,9 @@ import logging
 
 from langchain_core.messages import HumanMessage, SystemMessage
 
-from llm_runtime import _format_prompt, _normalize_llm_output, llm
-from memory import EntityMemory, MemoryEntry
-from time_utils import WorldClock
+from omnia.llm_runtime import _format_prompt, _normalize_llm_output, llm
+from omnia.memory import EntityMemory, MemoryEntry
+from omnia.time_utils import WorldClock
 
 logger = logging.getLogger(__name__)
 

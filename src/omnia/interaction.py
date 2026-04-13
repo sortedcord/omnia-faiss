@@ -2,11 +2,11 @@ import logging
 
 from langchain_core.messages import HumanMessage, SystemMessage
 
-from entities import Entity
-from llm_runtime import _format_prompt, _normalize_llm_output, llm
-from spatial_graph import SpatialGraph
-from time_utils import WorldClock, describe_relative_time
-from world_architect import invoke_architect, apply_state_delta, WorldState
+from omnia.entities import Entity
+from omnia.llm_runtime import _format_prompt, _normalize_llm_output, llm
+from omnia.spatial_graph import SpatialGraph
+from omnia.time_utils import WorldClock, describe_relative_time
+from omnia.world_architect import invoke_architect, apply_state_delta, WorldState
 
 logger = logging.getLogger(__name__)
 

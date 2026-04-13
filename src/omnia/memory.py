@@ -1,7 +1,7 @@
 from langchain_community.vectorstores import FAISS
 
-from llm_runtime import embeddings
-from time_utils import describe_relative_time
+from omnia.llm_runtime import embeddings
+from omnia.time_utils import describe_relative_time
 
 
 class MemoryEntry:

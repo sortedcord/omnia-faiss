@@ -1,10 +1,10 @@
 import logging
 
-from entities import Player
-from interaction import ask_entity
-from spatial_graph import SpatialGraph
-from time_utils import WorldClock
-from world_architect import WorldState
+from omnia.entities import Player
+from omnia.interaction import ask_entity
+from omnia.spatial_graph import SpatialGraph
+from omnia.time_utils import WorldClock
+from omnia.world_architect import WorldState
 
 logger = logging.getLogger(__name__)
 
