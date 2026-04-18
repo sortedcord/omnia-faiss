@@ -12,6 +12,7 @@ dependencies = [
     "pip>=26.0.1",
     "rich>=13.9.4",
     "sentence-transformers>=5.4.0",
+    "textual>=0.63.0",
 ]
 
 [dependency-groups]
@@ -28,4 +29,4 @@ omnia = { workspace = true }
 [project.scripts]
 play = "omnia.main:main"
 build = "omnia.tools.scenario_builder:main"
-
+build-tui = "omnia.tools.scenario_builder_tui:main"
