@@ -4,11 +4,11 @@ from omnia.game_loop import start_game
 from omnia.logging_setup import configure_logging
 from omnia.scenario_loader import load_scenario, save_scenario
 
-# Find demo.json in project root (go up from src/omnia to root)
+# TODO: Support for CLI arguments for seleting a scenario file
 SCENARIO_PATH = Path(__file__).parent.parent.parent / "demo.json"
 
 
-if __name__ == "__main__":
+def main():
     configure_logging()
     scenario = load_scenario(SCENARIO_PATH)
     start_game(
@@ -20,3 +20,7 @@ if __name__ == "__main__":
         spatial_graph=scenario.spatial_graph,
     )
     save_scenario(SCENARIO_PATH, scenario)
+
+
+if __name__ == "__main__":
+    main()

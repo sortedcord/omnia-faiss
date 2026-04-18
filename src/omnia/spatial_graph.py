@@ -107,9 +107,23 @@ class SpatialGraph:
     def _build_hierarchy(
         self, node_data: Dict[str, Any], parent_id: Optional[str]
     ) -> None:
-        """Recursively build spatial hierarchy from JSON."""
+        """Recursively build spatial hierarchy from JSON.
+        
+        Supports nested locations:
+        - Locations can contain nested locations via "locations" key
+        - Locations can contain POIs via "pois" key
+        - Both can coexist in the same location
+        """
         node_id = node_data.get("id")
         node_type = self._determine_node_type(parent_id)
+        
+        # If parent is a location and this node is from "pois" key, set as POI
+        # This is determined by checking which key the parent will iterate over
+        if parent_id and node_type == "location":
+            parent = self.nodes.get(parent_id)
+            # Check if this is actually a POI by looking at what contains it
+            # This will be refined when we process children
+            pass
 
         connections = []
         for conn_data in node_data.get("connections", []):
@@ -134,15 +148,64 @@ class SpatialGraph:
 
         self.nodes[node_id] = node
 
-        # Process children
-        children_key = self._get_children_key(node_type)
-        for child_data in node_data.get(children_key, []):
-            child_id = child_data.get("id")
-            node.children.append(child_id)
-            self._build_hierarchy(child_data, node_id)
+        # Process children - for locations, try both nested locations and POIs
+        if node_type == "location":
+            # First, process nested locations
+            for child_data in node_data.get("locations", []):
+                child_id = child_data.get("id")
+                node.children.append(child_id)
+                self._build_hierarchy(child_data, node_id)
+            
+            # Then, process POIs at this location
+            for poi_data in node_data.get("pois", []):
+                poi_id = poi_data.get("id")
+                node.children.append(poi_id)
+                # Temporarily set parent to this location, then override type to POI
+                self._build_hierarchy_poi(poi_data, node_id)
+        else:
+            # For other node types, use standard children key
+            children_key = self._get_children_key(node_type)
+            for child_data in node_data.get(children_key, []):
+                child_id = child_data.get("id")
+                node.children.append(child_id)
+                self._build_hierarchy(child_data, node_id)
+
+    def _build_hierarchy_poi(self, node_data: Dict[str, Any], parent_id: str) -> None:
+        """Build POI nodes (ensures type is set to 'poi' regardless of parent)."""
+        node_id = node_data.get("id")
+        
+        connections = []
+        for conn_data in node_data.get("connections", []):
+            conn = PortalConnection(
+                target=conn_data["target"],
+                portal=conn_data.get("portal"),
+                portal_state_descriptor=conn_data.get("portal_state_descriptor"),
+                vision_prop=conn_data.get("vision_prop", 5),
+                sound_prop=conn_data.get("sound_prop", 5),
+                bidirectional=conn_data.get("bidirectional", True),
+            )
+            connections.append(conn)
+
+        node = SpatialNode(
+            id=node_id,
+            name=node_data.get("name", node_id),
+            description=node_data.get("description", ""),
+            node_type="poi",  # Force POI type
+            parent_id=parent_id,
+            connections=connections,
+        )
+
+        self.nodes[node_id] = node
 
     def _determine_node_type(self, parent_id: Optional[str]) -> str:
-        """Determine node type based on parent."""
+        """Determine node type based on parent.
+        
+        Supports nestable locations (hierarchy can be):
+        - world → region → location
+        - world → region → location → location (nested)
+        - world → region → location → location → ... → poi
+        - world → region → location → poi
+        """
         if parent_id is None:
             return "world"
         parent = self.nodes.get(parent_id)
@@ -150,15 +213,26 @@ class SpatialGraph:
             return "region"
         elif parent.node_type == "region":
             return "location"
+        elif parent.node_type == "location":
+            # Locations can contain nested locations or POIs
+            # This will be a location by default (determined by JSON structure)
+            return "location"
         else:
             return "poi"
 
-    def _get_children_key(self, node_type: str) -> str:
-        """Get the key for children based on node type."""
+    def _get_children_key(self, node_type: str, node_data: Optional[Dict[str, Any]] = None) -> str:
+        """Get the key for children based on node type.
+        
+        Supports nestable locations:
+        - "locations" key = nested locations
+        - "pois" key = points of interest
+        - Locations can have both "locations" and "pois"
+        """
         mapping = {
             "world": "regions",
             "region": "locations",
-            "location": "pois",
+            "location": "locations",  # Can have nested locations
+            "location_or_poi": "locations",  # Try locations first
             "poi": "items",
         }
         return mapping.get(node_type, "children")
@@ -467,3 +541,106 @@ class SpatialGraph:
         except Exception as e:
             logger.error(f"Failed to load spatial graph: {e}")
             return cls()
+
+    def promote_location(self, location_id: str) -> bool:
+        """Promote a nested location to its parent's level.
+        
+        Makes location_id a sibling of its current parent by moving it to 
+        grandparent's children list. Only works for nested locations.
+        
+        Returns: True if successful, False otherwise
+        """
+        node = self.nodes.get(location_id)
+        if not node or node.node_type != "location":
+            logger.warning(f"Cannot promote: {location_id} is not a location")
+            return False
+        
+        parent = self.nodes.get(node.parent_id)
+        if not parent or parent.node_type != "location":
+            logger.warning(f"Cannot promote: {location_id}'s parent is not a location")
+            return False
+        
+        grandparent = self.nodes.get(parent.parent_id)
+        if not grandparent:
+            logger.warning(f"Cannot promote: {location_id} has no grandparent")
+            return False
+        
+        # Remove from parent's children
+        parent.children.remove(location_id)
+        
+        # Add to grandparent's children
+        grandparent.children.append(location_id)
+        
+        # Update node's parent_id
+        node.parent_id = parent.parent_id
+        
+        logger.info(f"Promoted {location_id} from {parent.id} to {grandparent.id}")
+        return True
+
+    def demote_location(self, location_id: str, new_parent_id: str) -> bool:
+        """Demote a location by moving it under a new parent location.
+        
+        Moves location_id from its current parent to a new parent location.
+        This effectively nests it under the new parent.
+        
+        Args:
+            location_id: The location to demote
+            new_parent_id: The new parent location (must be a location node)
+        
+        Returns: True if successful, False otherwise
+        """
+        node = self.nodes.get(location_id)
+        if not node or node.node_type != "location":
+            logger.warning(f"Cannot demote: {location_id} is not a location")
+            return False
+        
+        new_parent = self.nodes.get(new_parent_id)
+        if not new_parent or new_parent.node_type != "location":
+            logger.warning(f"Cannot demote: {new_parent_id} is not a location")
+            return False
+        
+        if location_id == new_parent_id:
+            logger.warning(f"Cannot demote: location cannot be its own parent")
+            return False
+        
+        # Check for circular dependencies
+        if self._has_ancestor(location_id, new_parent_id):
+            logger.warning(f"Cannot demote: {new_parent_id} is a descendant of {location_id}")
+            return False
+        
+        # Remove from current parent
+        old_parent = self.nodes.get(node.parent_id)
+        if old_parent:
+            old_parent.children.remove(location_id)
+        
+        # Add to new parent
+        new_parent.children.append(location_id)
+        node.parent_id = new_parent_id
+        
+        logger.info(f"Demoted {location_id} to child of {new_parent_id}")
+        return True
+
+    def _has_ancestor(self, node_id: str, ancestor_id: str) -> bool:
+        """Check if ancestor_id is an ancestor of node_id."""
+        current = self.nodes.get(node_id)
+        while current and current.parent_id:
+            if current.parent_id == ancestor_id:
+                return True
+            current = self.nodes.get(current.parent_id)
+        return False
+
+    def get_path_to_node(self, node_id: str) -> List[str]:
+        """Get full path from root to node as list of names.
+        
+        Example: ['The Kingdom', 'The Village', 'Tavern Area', 'Tavern Bar']
+        """
+        path = []
+        current_id = node_id
+        while current_id:
+            node = self.nodes.get(current_id)
+            if node:
+                path.insert(0, f"{node.name} ({node.id})")
+                current_id = node.parent_id
+            else:
+                break
+        return path
